@@ -1,0 +1,30 @@
+services:
+  # 時計を合わせる側。SYNC_MODE で方式を選ぶ
+  timesync:
+    build: .
+    container_name: gps-timesync
+    profiles: ["sync"]
+    devices:
+      - "${GPS_DEVICE:-/dev/ttyACM0}:${GPS_DEVICE:-/dev/ttyACM0}"
+      - "/dev/pps0:/dev/pps0"
+    environment:
+      SYNC_MODE: "${SYNC_MODE:-nmea}"
+      GPS_DEVICE: "${GPS_DEVICE:-/dev/ttyACM0}"
+      # 1: ホストの時計を合わせる / 0: ズレを測るだけ
+      CLOCK_CONTROL: "${CLOCK_CONTROL:-1}"
+    # ホストのシステム時計の変更と、PPS の取り込み設定に必要な権限
+    cap_add:
+      - SYS_TIME
+    restart: unless-stopped
+
+  # ものさし。権限なしのコンテナから PPS とのズレを記録する
+  ruler:
+    image: python:3.12-slim
+    container_name: pps-ruler
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./data:/data
+    command: >
+      sh -c "python /scripts/pps_offset.py --delay-us ${PPS_DELAY_US:-0}
+      > /data/${LABEL:-run}.csv"
+    restart: "no"
