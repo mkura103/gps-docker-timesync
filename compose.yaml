@@ -2,6 +2,7 @@ services:
   # 時計を合わせる側。SYNC_MODE で方式を選ぶ
   timesync:
     build: .
+    image: gps-docker-timesync:latest
     container_name: gps-timesync
     profiles: ["sync"]
     devices:

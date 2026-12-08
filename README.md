@@ -29,11 +29,16 @@ ruler コンテナ:    特権なし。/sys/class/pps/pps0/clear からズレを�
 | `Dockerfile` | gpsd、gpsd-clients、chrony を入れた Debian イメージ |
 | `chrony/ntp.conf` | NTP サーバーだけを参照する |
 | `chrony/nmea.conf` | GPS の NMEA（gpsd の SHM 0）だけを参照する |
+| `chrony/nmea-cal.conf` | `nmea.conf` の NMEA の遅れ（25 ms）を差し引いたもの |
 | `chrony/pps.conf` | NMEA で秒の番号、PPS で秒の頭を合わせる |
 | `entrypoint.sh` | 方式に応じて gpsd と chronyd を起動する |
 | `compose.yaml` | `timesync`（profile `sync`）と `ruler` の定義 |
 | `scripts/pps_offset.py` | PPS とシステム時計のズレを CSV で出力する |
-| `scripts/run_experiment.sh` | 1 つの方式でズレを決めた時間だけ記録する |
+| `scripts/run_experiment.sh` | 指定した方式で時計を合わせ、ズレを決めた時間だけ記録する |
+| `scripts/run_freqcal.sh` | 周波数補正 0 と、補正を固定値で入れた状態を続けて記録する |
+| `scripts/set_clock_freq.py` | カーネルの周波数補正を固定値にし、自動補正を止める（`CAP_SYS_TIME` が要る） |
+| `scripts/drift_ppm.py` | CSV からズレの傾きを ppm で求める |
+| `scripts/temp_log.py` | マザーボードと CPU の温度を CSV に記録する |
 | `scripts/plot.py` | `data/` の CSV から記事用のグラフを作る |
 | `scripts/check.sh` | GPS の受信状態と chrony の状態を表示する |
 
@@ -41,7 +46,7 @@ ruler コンテナ:    特権なし。/sys/class/pps/pps0/clear からズレを�
 
 | 変数 | 既定値 | 説明 |
 |------|--------|------|
-| `SYNC_MODE` | `nmea` | `ntp`、`nmea`、`pps` のどれか |
+| `SYNC_MODE` | `nmea` | `ntp`、`nmea`、`nmea-cal`、`pps` のどれか |
 | `CLOCK_CONTROL` | `1` | `1` で時計を合わせる。`0` でズレを測るだけ |
 | `GPS_DEVICE` | `/dev/ttyACM0` | 受信機のデバイス |
 | `LABEL` | `run` | ruler が書く CSV の名前（`data/<LABEL>.csv`） |
@@ -81,7 +86,13 @@ sudo systemctl stop systemd-timesyncd
 scripts/run_experiment.sh 4-chrony-pps pps 3600
 ```
 
-`none` を指定すると、時計を合わせずにズレだけを記録する。
+`none` を指定すると、時計を合わせずにズレだけを記録する。`ntp+nmea` のように `+` でつなぐと、方式ごとのコンテナを同時に動かす（時計の取り合いを再現する）。
+
+周波数補正の実験は、補正なしと補正ありの秒数を指定する。timesyncd は先に止めておく。
+
+```bash
+scripts/run_freqcal.sh 3600 21600
+```
 
 ### 4. グラフを作る
 
