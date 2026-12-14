@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-# ntp: NTP サーバー / nmea: GPS の NMEA / pps: GPS の NMEA と PPS
+# ntp, ntp-*: NTP サーバー / nmea: GPS の NMEA / pps: GPS の NMEA と PPS
 SYNC_MODE="${SYNC_MODE:-nmea}"
 GPS_DEVICE="${GPS_DEVICE:-/dev/ttyACM0}"
 # 1: システム時計を合わせる / 0: ズレを測るだけ
@@ -14,9 +14,10 @@ if [ ! -f "$CONF" ]; then
 fi
 
 # GPS を使う方式のときだけ gpsd を起動する（-n: クライアントが無くても受信を続ける）
-if [ "$SYNC_MODE" != "ntp" ]; then
-    gpsd -n "$GPS_DEVICE"
-fi
+case "$SYNC_MODE" in
+    ntp|ntp-*) ;;
+    *) gpsd -n "$GPS_DEVICE" ;;
+esac
 
 # chronyd のソケットとドリフトファイルの置き場所を用意する（chronyd は 750 以外を拒否する）
 mkdir -p /run/chrony /var/lib/chrony
